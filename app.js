@@ -20,16 +20,18 @@
   // ---- map: LeonidaPedia pause-map tiles, game x/y used directly (from their map.json) ----
   var crs = L.extend({}, L.CRS.Simple, { transformation: new L.Transformation(1 / 96, 14336 / 96, -1 / 96, 13312 / 96) });
   var bounds = L.latLngBounds([[-11264, -14336], [13312, 7168]]);
+  var land = L.latLngBounds([[-8600, -10000], [9700, 3100]]); // box around every marker
   var map = L.map("map", {
-    crs: crs, minZoom: 0, maxZoom: 8, zoomControl: false, attributionControl: false,
-    maxBounds: bounds.pad(0.25), maxBoundsViscosity: 1, preferCanvas: true
+    crs: crs, minZoom: 0, maxZoom: 8, zoomSnap: 0.25, zoomControl: false, attributionControl: false,
+    maxBounds: land.pad(0.3), maxBoundsViscosity: 1, preferCanvas: true
   });
   L.tileLayer("tiles/{z}/{x}/{y}.png", {
     minZoom: 0, maxZoom: 8, maxNativeZoom: 6, noWrap: true, bounds: bounds, keepBuffer: 4,
     errorTileUrl: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
   }).addTo(map);
+  map.setMinZoom(map.getBoundsZoom(land)); // can't zoom out past "all of Leonida"
   var saved = load("view", null);
-  if (saved) map.setView([saved[0], saved[1]], saved[2]); else map.fitBounds(bounds);
+  if (saved) map.setView([saved[0], saved[1]], Math.max(saved[2], map.getMinZoom())); else map.fitBounds(land);
   map.on("moveend", function () { var c = map.getCenter(); save("view", [c.lat, c.lng, map.getZoom()]); });
 
   var renderer = L.canvas({ padding: 0.5, tolerance: 10 }); // tolerance = bigger tap target
@@ -40,6 +42,16 @@
     var h = 0;
     for (var i = 0; i < slug.length; i++) h = (h * 31 + slug.charCodeAt(i)) % 360;
     return "hsl(" + h + ",80%,42%)";
+  }
+
+  // Map icons from leonida.gtadb.org (game blips); categories without a match stay dots.
+  var ICONS = [[/^Bank job/, "bank"], [/^Payday loan/, "loans"], [/^Stick-up store/, "convenience"],
+    [/^Jewelry store/, "jewels"], [/^Gym/, "gym"], [/^Shooting range/, "gunrange"], [/golf/i, "golf"],
+    [/^Buyable garage/, "garage"], [/^Race|^Top Fun/, "racing"], [/^Basketball/, "sports"],
+    [/^WAiNK/, "landmark"], [/^Trophy spot/, "airport"]];
+  function iconFor(cat) {
+    for (var i = 0; i < ICONS.length; i++) if (ICONS[i][0].test(cat)) return ICONS[i][1];
+    return null;
   }
 
   var markers = [], byCat = {}, dots = {};
@@ -55,7 +67,7 @@
     markers.forEach(function (m) {
       if (hiddenCats.has(m.category) || (hideFound && found.has(m.id))) return;
       var d = dots[m.id];
-      d.setStyle(styleFor(m));
+      if (d.setStyle) d.setStyle(styleFor(m)); else d.setOpacity(found.has(m.id) ? 0.35 : 1);
       layer.addLayer(d);
     });
     updateCounts();
@@ -73,6 +85,13 @@
       var el = document.getElementById("count-" + c);
       if (el) el.textContent = byCat[c].filter(function (m) { return found.has(m.id); }).length + "/" + byCat[c].length;
     });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-item]"), function (b) { b.checked = found.has(b.dataset.item); });
+  }
+
+  function toggleFound(m) {
+    if (found.has(m.id)) found.delete(m.id); else found.add(m.id);
+    save("found", Array.from(found));
+    redraw();
   }
 
   // ---- marker sheet ----
@@ -93,10 +112,8 @@
     b.classList.toggle("is-found", isFound);
   }
   $("#sheet .found-btn").addEventListener("click", function () {
-    if (found.has(current.id)) found.delete(current.id); else found.add(current.id);
-    save("found", Array.from(found));
+    toggleFound(current);
     paintFoundBtn();
-    redraw();
   });
   $("#sheet .close").addEventListener("click", function () { $("#sheet").classList.add("hidden"); });
   map.on("click", function () { $("#sheet").classList.add("hidden"); });
@@ -121,8 +138,42 @@
       name.className = "label"; name.textContent = c;
       var count = document.createElement("span");
       count.className = "count"; count.id = "count-" + c;
+      var more = document.createElement("button");
+      more.className = "expand"; more.textContent = "▸";
+      more.setAttribute("aria-label", "Show items in " + c); more.setAttribute("aria-expanded", "false");
+      var items = document.createElement("ul");
+      items.className = "items hidden";
+      more.addEventListener("click", function () {
+        var open = items.classList.toggle("hidden") === false;
+        more.textContent = open ? "▾" : "▸";
+        more.setAttribute("aria-expanded", String(open));
+        if (open && !items.childElementCount) fillItems(items, c);
+      });
+      var row = document.createElement("div");
+      row.className = "row";
       label.append(box, dot, name, count);
-      li.appendChild(label);
+      row.append(label, more);
+      li.append(row, items);
+      ul.appendChild(li);
+    });
+  }
+
+  function fillItems(ul, c) {
+    byCat[c].slice().sort(function (a, b) { return (a.name || "").localeCompare(b.name || ""); }).forEach(function (m) {
+      var li = document.createElement("li");
+      var box = document.createElement("input");
+      box.type = "checkbox"; box.dataset.item = m.id; box.checked = found.has(m.id);
+      box.setAttribute("aria-label", "Found: " + m.name);
+      box.addEventListener("change", function () { toggleFound(m); });
+      var go = document.createElement("button");
+      go.className = "item-name"; go.textContent = m.name || "(no name)";
+      go.addEventListener("click", function () { // jump to it on the map
+        $("#filters").classList.add("hidden");
+        if (hiddenCats.has(c)) { hiddenCats.delete(c); save("hiddenCats", Array.from(hiddenCats)); buildCatList(); redraw(); }
+        map.setView([m.y, m.x], Math.max(map.getZoom(), 5));
+        openSheet(m);
+      });
+      li.append(box, go);
       ul.appendChild(li);
     });
   }
@@ -174,7 +225,12 @@
     markers = list;
     markers.forEach(function (m) {
       (byCat[m.category] = byCat[m.category] || []).push(m);
-      var d = L.circleMarker([m.y, m.x], L.extend({ renderer: renderer }, styleFor(m)));
+      var icon = iconFor(m.category);
+      var d = icon
+        ? L.marker([m.y, m.x], { keyboard: false, title: m.name, icon: L.divIcon({
+            className: "pin", iconSize: [26, 26],
+            html: '<span style="background:' + catColor(m.category) + '"><img src="icons/' + icon + '.png" alt=""></span>' }) })
+        : L.circleMarker([m.y, m.x], L.extend({ renderer: renderer }, styleFor(m)));
       d.on("click", function (ev) { L.DomEvent.stopPropagation(ev); openSheet(m); });
       dots[m.id] = d;
     });
