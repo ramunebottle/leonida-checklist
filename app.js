@@ -36,7 +36,6 @@
   var layer = L.layerGroup().addTo(map);
 
   // ---- categories ----
-  function catLabel(cat) { return cat.replace(/([a-z])([A-Z])/g, "$1 $2"); } // "FastFood" -> "Fast Food"
   function catColor(slug) {
     var h = 0;
     for (var i = 0; i < slug.length; i++) h = (h * 31 + slug.charCodeAt(i)) % 360;
@@ -81,7 +80,7 @@
   function openSheet(m) {
     current = m;
     var sheet = $("#sheet");
-    sheet.querySelector(".cat").textContent = catLabel(m.category);
+    sheet.querySelector(".cat").textContent = m.category;
     sheet.querySelector(".cat").style.color = catColor(m.category);
     sheet.querySelector(".name").textContent = m.name || "(no name)";
     sheet.querySelector(".desc").textContent = m.description || "";
@@ -106,7 +105,7 @@
   function buildCatList() {
     var ul = $("#cat-list");
     ul.textContent = "";
-    Object.keys(byCat).sort(function (a, b) { return catLabel(a).localeCompare(catLabel(b)); }).forEach(function (c) {
+    Object.keys(byCat).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (c) {
       var li = document.createElement("li");
       var label = document.createElement("label");
       var box = document.createElement("input");
@@ -119,7 +118,7 @@
       var dot = document.createElement("span");
       dot.className = "dot"; dot.style.background = catColor(c);
       var name = document.createElement("span");
-      name.className = "label"; name.textContent = catLabel(c);
+      name.className = "label"; name.textContent = c;
       var count = document.createElement("span");
       count.className = "count"; count.id = "count-" + c;
       label.append(box, dot, name, count);
