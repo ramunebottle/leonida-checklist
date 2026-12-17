@@ -1,8 +1,6 @@
 (function () {
   "use strict";
 
-  // Noisy layers start hidden on first launch; the category list turns them on.
-  function hiddenByDefault(cat) { return /^Shop: /.test(cat) || cat === "ATM" || cat === "Other activity"; }
   var $ = function (s) { return document.querySelector(s); };
 
   // ---- saved state (localStorage on the phone) ----
@@ -15,8 +13,7 @@
     catch (e) { showError("Couldn't save on this phone: " + e.message); }
   }
   var found = new Set(load("found", []));
-  var hiddenCats = new Set(load("hiddenCats", null) || []);
-  var firstLaunch = load("hiddenCats", null) === null;
+  var hiddenCats = new Set(load("hiddenCats", []));
   var hideFound = load("hideFound", false);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
@@ -182,10 +179,6 @@
       d.on("click", function (ev) { L.DomEvent.stopPropagation(ev); openSheet(m); });
       dots[m.id] = d;
     });
-    if (firstLaunch) {
-      Object.keys(byCat).filter(hiddenByDefault).forEach(function (c) { hiddenCats.add(c); });
-      save("hiddenCats", Array.from(hiddenCats));
-    }
     buildCatList();
     redraw();
   }).catch(function (e) { showError("Couldn't load markers (" + e.message + "). Your checkoffs are safe."); });
