@@ -62,6 +62,8 @@ for r in rows(f"{layers}/map_shops.jsonl"):
 for r in rows(f"{layers}/map_objects.jsonl"):
     if r["kind"] == "basketball_hoop":  # LeonidaPedia's 105 is closest to the checklist's 100
         add(r["id"], r["name"], "Basketball hoop (90/100)", r["x"], r["y"], where(r))
+    elif r["kind"] == "pool_table":  # jeanropke flags all its pool tables hidden
+        add(r["id"], r["name"], "Pool table (5/7 opponents)", r["x"], r["y"], where(r))
 
 # jeanropke categories -> our trophy categories (cards get one category per set)
 JR = {"native_waink_landmarks": "WAiNK location (100/108)", "native_waink_curiosities": "WAiNK location (100/108)",
@@ -78,7 +80,7 @@ JR = {"native_waink_landmarks": "WAiNK location (100/108)", "native_waink_curios
       "native_kenton_relics": "Kenton relic (5/7 sets)", "purchasable_garages": "Buyable garage (Little Boxes)",
       "native_fishing_hotspots": "Fishing hotspot (Master of None)", "native_golf_courses": "Golf course (Master of None)",
       "challenge_helipads": "Exploration challenge (One Last Thing)", "challenge_skyscrapers": "Exploration challenge (One Last Thing)",
-      "native_world_arcade_machines": "Arcade machine (video games 4/4)", "native_world_pool_tables": "Pool table (5/7 opponents)"}
+      "native_world_arcade_machines": "Arcade machine (video games 4/4)"}
 
 def flat(d, p=""):
     for k, v in d.items():

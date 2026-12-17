@@ -84,6 +84,12 @@
     });
     $("#progress").textContent = done.toLocaleString() + " / " + total.toLocaleString() + " found";
     $("#btn-hide").setAttribute("aria-pressed", String(hideFound));
+    GROUPS.forEach(function (g) {
+      var el = document.getElementById("gcount-" + g[0]);
+      if (!el) return;
+      var ms = catsIn(g[0]).reduce(function (a, c) { return a.concat(byCat[c]); }, []);
+      el.textContent = ms.filter(function (m) { return found.has(m.id); }).length + "/" + ms.length;
+    });
     Object.keys(byCat).forEach(function (c) {
       var el = document.getElementById("count-" + c);
       if (el) el.textContent = byCat[c].filter(function (m) { return found.has(m.id); }).length + "/" + byCat[c].length;
@@ -124,11 +130,57 @@
   map.on("zoomend", function () { sizePins(); if (markers.length) redraw(); });
   sizePins();
 
-  // ---- category list ----
+  // ---- groups (menu opens these; tap one for its categories) ----
+  var GROUPS = [
+    ["Cards", /^Card set/],
+    ["Collectibles", /^(Cocaine flamingo|Magazine|Book swap|Style magazine|Tattoo magazine|Luxury watch|Kenton|Underwater|Unique playlist)/],
+    ["Exploration", /^(WAiNK|Exploration challenge|Meditation|Trophy spot)/],
+    ["Stunts & Races", /^(Stunt jump|Under-bridge|Knife flight|Base jump|Race|Top Fun)/],
+    ["Crime", /^(Gang operation|Bank job|Stick-up|Jewelry|Payday loan)/],
+    ["Activities", /./] // everything else
+  ];
+  function groupOf(c) { for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i][1].test(c)) return GROUPS[i][0]; }
+  function catsIn(g) {
+    return Object.keys(byCat).filter(function (c) { return !g || groupOf(c) === g; }).sort(function (a, b) { return a.localeCompare(b); });
+  }
+  var openGroup = null;
+  function setCats(cats, show) {
+    cats.forEach(function (c) { if (show) hiddenCats.delete(c); else hiddenCats.add(c); });
+    save("hiddenCats", Array.from(hiddenCats));
+    buildCatList(); redraw();
+  }
+
   function buildCatList() {
     var ul = $("#cat-list");
     ul.textContent = "";
-    Object.keys(byCat).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (c) {
+    $("#filters .title").textContent = openGroup || "Groups";
+    $("#filters .back").classList.toggle("hidden", !openGroup);
+    if (!openGroup) {
+      GROUPS.forEach(function (g) {
+        var cats = catsIn(g[0]);
+        var shown = cats.filter(function (c) { return !hiddenCats.has(c); }).length;
+        var li = document.createElement("li");
+        var row = document.createElement("div");
+        row.className = "row";
+        var box = document.createElement("input");
+        box.type = "checkbox"; box.checked = shown > 0; box.indeterminate = shown > 0 && shown < cats.length;
+        box.setAttribute("aria-label", "Show " + g[0] + " on the map");
+        box.addEventListener("change", function () { setCats(cats, box.checked); });
+        var open = document.createElement("button");
+        open.className = "group-open";
+        var name = document.createElement("span");
+        name.className = "label"; name.textContent = g[0];
+        var count = document.createElement("span");
+        count.className = "count"; count.id = "gcount-" + g[0];
+        open.append(name, count, document.createTextNode(" ›"));
+        open.addEventListener("click", function () { openGroup = g[0]; buildCatList(); updateCounts(); $("#cat-list").scrollTop = 0; });
+        row.append(box, open);
+        li.appendChild(row);
+        ul.appendChild(li);
+      });
+      return;
+    }
+    catsIn(openGroup).forEach(function (c) {
       var li = document.createElement("li");
       var label = document.createElement("label");
       var box = document.createElement("input");
@@ -183,13 +235,15 @@
       ul.appendChild(li);
     });
   }
-  $("#btn-filter").addEventListener("click", function () { $("#filters").classList.remove("hidden"); });
+  $("#btn-filter").addEventListener("click", function () {
+    openGroup = null; buildCatList(); updateCounts();
+    $("#filters").classList.remove("hidden");
+  });
+  $("#filters .back").addEventListener("click", function () { openGroup = null; buildCatList(); updateCounts(); });
   $("#filters .close").addEventListener("click", function () { $("#filters").classList.add("hidden"); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-all]"), function (b) {
     b.addEventListener("click", function () {
-      hiddenCats = b.dataset.all === "1" ? new Set() : new Set(Object.keys(byCat));
-      save("hiddenCats", Array.from(hiddenCats));
-      buildCatList(); redraw();
+      setCats(catsIn(openGroup), b.dataset.all === "1"); // the open group, or everything
     });
   });
   $("#btn-hide").addEventListener("click", function () {
@@ -224,7 +278,7 @@
 
   // ---- load markers (built by build_markers.py from LeonidaPedia data) ----
   function showError(msg) { var el = $("#error"); el.textContent = msg; el.classList.remove("hidden"); }
-  fetch("markers.json?v=4").then(function (r) {
+  fetch("markers.json?v=5").then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function (list) {
