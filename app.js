@@ -218,7 +218,7 @@
 
   // ---- load markers (built by build_markers.py from LeonidaPedia data) ----
   function showError(msg) { var el = $("#error"); el.textContent = msg; el.classList.remove("hidden"); }
-  fetch("markers.json").then(function (r) {
+  fetch("markers.json?v=3").then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function (list) {
