@@ -40,6 +40,5 @@ button, .btnlike { font: inherit; border: 0; border-radius: 12px; padding: 10px 
 
 #error { position: fixed; z-index: 1003; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 12px); background: #b3261e; color: #fff; padding: 12px 14px; border-radius: 12px; }
 
-.pin span { display: flex; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,.4); align-items: center; justify-content: center; }
+.pin span { transform: scale(var(--pin, 1)); display: flex; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,.4); align-items: center; justify-content: center; }
 .pin img { width: 18px; height: 18px; }
-.leaflet-tile-container img { width: 256.5px !important; height: 256.5px !important; } /* hide hairline seams at fractional zoom */

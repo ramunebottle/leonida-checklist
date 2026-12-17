@@ -56,10 +56,13 @@
 
   var markers = [], byCat = {}, dots = {};
 
+  // Markers grow past zoom 4 so they don't look like specks on a zoomed-in map.
+  function grow() { return Math.max(0, map.getZoom() - 4); }
   function styleFor(m) {
+    var g = grow();
     return found.has(m.id)
-      ? { radius: 4, color: "#fff", weight: 1, fillColor: "#8a8a8a", fillOpacity: 0.6 }
-      : { radius: 7, color: "#fff", weight: 2, fillColor: catColor(m.category), fillOpacity: 1 };
+      ? { radius: 4 + g, color: "#fff", weight: 1, fillColor: "#8a8a8a", fillOpacity: 0.6 }
+      : { radius: 7 + g * 1.75, color: "#fff", weight: 2, fillColor: catColor(m.category), fillOpacity: 1 };
   }
 
   function redraw() {
@@ -117,6 +120,9 @@
   });
   $("#sheet .close").addEventListener("click", function () { $("#sheet").classList.add("hidden"); });
   map.on("click", function () { $("#sheet").classList.add("hidden"); });
+  function sizePins() { $("#map").style.setProperty("--pin", 1 + grow() * 0.2); }
+  map.on("zoomend", function () { sizePins(); if (markers.length) redraw(); });
+  sizePins();
 
   // ---- category list ----
   function buildCatList() {
@@ -218,7 +224,7 @@
 
   // ---- load markers (built by build_markers.py from LeonidaPedia data) ----
   function showError(msg) { var el = $("#error"); el.textContent = msg; el.classList.remove("hidden"); }
-  fetch("markers.json?v=3").then(function (r) {
+  fetch("markers.json?v=4").then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function (list) {
