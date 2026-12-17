@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leonida">
+<meta name="theme-color" content="#86b6d3">
+<title>Leonida Checklist</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<div id="bar">
+  <button id="btn-filter" aria-label="Categories">☰ <span id="progress">Loading…</span></button>
+  <button id="btn-hide" aria-pressed="false">Hide found</button>
+</div>
+
+<div id="sheet" class="hidden" role="dialog" aria-modal="false">
+  <button class="close" aria-label="Close">×</button>
+  <div class="cat"></div>
+  <h2 class="name"></h2>
+  <p class="desc"></p>
+  <button class="found-btn"></button>
+</div>
+
+<div id="filters" class="hidden" role="dialog" aria-label="Categories">
+  <div class="head">
+    <strong>Categories</strong>
+    <button data-all="1">All</button><button data-all="0">None</button>
+    <button class="close" aria-label="Close">×</button>
+  </div>
+  <ul id="cat-list"></ul>
+  <div class="foot">
+    <button id="btn-export">Back up checkoffs</button>
+    <label class="btnlike">Restore backup<input id="file-import" type="file" accept="application/json,.json" hidden></label>
+    <p class="credit">Map: <a href="https://leonidapedia.wiki/downloads/maps">LeonidaPedia</a> map and markers from the game files (build 1.0.2.1). Personal use.</p>
+  </div>
+</div>
+
+<div id="error" class="hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="app.js"></script>
+</body>
+</html>
